@@ -93,10 +93,14 @@ function ShoppingRow({ ingredient }: { ingredient: CombinedIngredient }) {
           <span className="text-apple-label font-medium">
             {formatQuantity(ingredient.totalQuantity)}
           </span>
-          {ingredient.unit && (
-            <span className="text-apple-label-secondary">{ingredient.unit}</span>
+          {(ingredient.displayUnit ?? ingredient.unit) && (
+            <span className="text-apple-label-secondary">
+              {ingredient.displayUnit ?? ingredient.unit}
+            </span>
           )}
-          <span className="text-apple-label">{ingredient.name}</span>
+          <span className="text-apple-label">
+            {ingredient.displayName ?? ingredient.name}
+          </span>
           {overriddenStaple && (
             <button
               type="button"
@@ -108,10 +112,18 @@ function ShoppingRow({ ingredient }: { ingredient: CombinedIngredient }) {
             </button>
           )}
         </div>
-        {ingredient.originalQuantities.length > 1 && (
+        {ingredient.catalogId ? (
           <p className="text-xs text-apple-label-tertiary mt-1">
-            From: {ingredient.originalQuantities.map((oq) => oq.recipeName).join(', ')}
+            Recipes use: {ingredient.originalQuantities
+              .map((oq) => `${oq.usage} (${oq.recipeName})`)
+              .join(' + ')}
           </p>
+        ) : (
+          ingredient.originalQuantities.length > 1 && (
+            <p className="text-xs text-apple-label-tertiary mt-1">
+              From: {ingredient.originalQuantities.map((oq) => oq.recipeName).join(', ')}
+            </p>
+          )
         )}
       </div>
     </li>

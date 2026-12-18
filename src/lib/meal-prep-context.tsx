@@ -10,7 +10,7 @@ import {
   ReactNode,
 } from 'react';
 import { Recipe, MealPrepItem, CombinedIngredient } from '@/types';
-import { combineIngredients, combineKey } from './combine-ingredients';
+import { combineIngredients, overrideKey } from './combine-ingredients';
 import { fetchRecipes } from './api';
 
 const STORAGE_KEY = 'meal-prep-v1';
@@ -22,7 +22,7 @@ interface PersistedState {
 
 interface MealPrepContextType {
   items: MealPrepItem[];
-  addRecipe: (recipe: Recipe) => void;
+  addRecipe: (recipe: Recipe, servings?: number) => void;
   removeRecipe: (recipeId: string) => void;
   updateServings: (recipeId: string, servings: number) => void;
   clearAll: () => void;
@@ -136,7 +136,7 @@ export function MealPrepProvider({ children }: { children: ReactNode }) {
     writePersisted(items, pantryOverrides);
   }, [items, pantryOverrides]);
 
-  const addRecipe = useCallback((recipe: Recipe) => {
+  const addRecipe = useCallback((recipe: Recipe, servings?: number) => {
     setItems((prev) => {
       if (prev.some((item) => item.recipeId === recipe.id)) {
         return prev;
@@ -146,7 +146,8 @@ export function MealPrepProvider({ children }: { children: ReactNode }) {
         {
           recipeId: recipe.id,
           recipe,
-          servings: recipe.servings,
+          servings:
+            servings && servings >= 1 ? Math.round(servings) : recipe.servings,
         },
       ];
     });
@@ -183,12 +184,12 @@ export function MealPrepProvider({ children }: { children: ReactNode }) {
 
   const isOverridden = useCallback(
     (combined: CombinedIngredient) =>
-      pantryOverrides.has(combineKey(combined.name, combined.unit)),
+      pantryOverrides.has(overrideKey(combined)),
     [pantryOverrides]
   );
 
   const togglePantryOverride = useCallback((combined: CombinedIngredient) => {
-    const key = combineKey(combined.name, combined.unit);
+    const key = overrideKey(combined);
     setPantryOverrides((prev) => {
       const next = new Set(prev);
       if (next.has(key)) {

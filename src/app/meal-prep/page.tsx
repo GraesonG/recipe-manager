@@ -46,9 +46,9 @@ export default function MealPrepPage() {
     return getCombinedIngredients()
       .filter((ing) => !ing.isPantryStaple || isOverridden(ing))
       .map((ing) => ({
-        name: ing.name,
+        name: ing.displayName ?? ing.name,
         quantity: formatQuantity(ing.totalQuantity),
-        unit: ing.unit,
+        unit: ing.displayUnit ?? ing.unit,
       }));
   };
 

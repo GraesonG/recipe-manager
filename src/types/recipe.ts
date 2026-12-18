@@ -88,10 +88,19 @@ export interface CombinedIngredient {
   unit: string;
   totalQuantity: number;
   isPantryStaple: boolean; // true only if every contributing ingredient is flagged
+  /** Set when matched to the ingredient catalog; totalQuantity is then a rounded purchase amount. */
+  catalogId?: string;
+  /** Pluralized name/unit for display (name/unit stay singular so keys are stable). */
+  displayName?: string;
+  displayUnit?: string;
+  /** Unrounded purchase amount (e.g. 1.75 onions) when catalogId is set. */
+  exactQuantity?: number;
   originalQuantities: {
     recipeId: string;
     recipeName: string;
     quantity: number;
     servingsMultiplier: number;
+    /** The recipe's own wording, e.g. "½ medium onion", scaled for display. */
+    usage?: string;
   }[];
 }

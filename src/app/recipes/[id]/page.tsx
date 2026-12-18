@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Recipe } from '@/types';
 import { fetchRecipe, deleteRecipe } from '@/lib/api';
 import { useMealPrep } from '@/lib/meal-prep-context';
+import { scaleQuantityString, scaleFactor } from '@/lib/scale';
 import { LoadingSpinner } from '@/components';
 import { GlassPanel, Button } from '@/components/ui';
 
@@ -20,12 +21,17 @@ export default function RecipeDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [targetServings, setTargetServings] = useState<number | null>(null);
 
   const inMealPrep = recipe ? isInMealPrep(recipe.id) : false;
+  const servingsShown =
+    targetServings ?? (recipe && recipe.servings >= 1 ? recipe.servings : 1);
+  const factor = recipe ? scaleFactor(servingsShown, recipe.servings) : 1;
 
   useEffect(() => {
     async function loadRecipe() {
       try {
+        setTargetServings(null); // never carry one recipe's scale into another
         setIsLoading(true);
         setError(null);
         const data = await fetchRecipe(id);
@@ -62,7 +68,7 @@ export default function RecipeDetailPage() {
     if (inMealPrep) {
       removeRecipe(recipe.id);
     } else {
-      addRecipe(recipe);
+      addRecipe(recipe, servingsShown);
     }
   };
 
@@ -317,9 +323,40 @@ export default function RecipeDetailPage() {
         {/* Ingredients */}
         <div className="lg:col-span-1">
           <GlassPanel className="p-6 h-full">
-            <h2 className="text-xl font-semibold text-apple-label mb-4">
+            <h2 className="text-xl font-semibold text-apple-label mb-3">
               Ingredients
             </h2>
+            <div className="mb-4 flex items-center justify-between gap-2 rounded-xl bg-glass-bg border border-glass-border px-3 py-2">
+              <span className="text-sm text-apple-label-secondary">Servings</span>
+              <div className="flex items-center gap-2">
+                <button
+                  aria-label="Decrease servings"
+                  onClick={() => setTargetServings(Math.max(1, servingsShown - 1))}
+                  disabled={servingsShown <= 1}
+                  className="w-10 h-10 rounded-full border border-glass-border text-apple-label disabled:opacity-30"
+                >
+                  −
+                </button>
+                <span className="w-10 text-center font-semibold text-apple-label">
+                  {servingsShown}
+                </span>
+                <button
+                  aria-label="Increase servings"
+                  onClick={() => setTargetServings(Math.min(100, servingsShown + 1))}
+                  className="w-10 h-10 rounded-full border border-glass-border text-apple-label"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+            {factor !== 1 && (
+              <p className="text-xs text-apple-blue mb-3">
+                Scaled {factor.toFixed(2).replace(/\.?0+$/, '')}× from {recipe.servings} servings.{' '}
+                <button className="underline" onClick={() => setTargetServings(null)}>
+                  Reset
+                </button>
+              </p>
+            )}
             <ul className="space-y-3">
               {recipe.ingredients.map((ingredient, index) => (
                 <li
@@ -330,7 +367,7 @@ export default function RecipeDetailPage() {
                   <span>
                     {ingredient.quantity && (
                       <span className="text-apple-label font-medium">
-                        {ingredient.quantity}
+                        {scaleQuantityString(ingredient.quantity, factor)}
                       </span>
                     )}{' '}
                     {ingredient.unit && (
